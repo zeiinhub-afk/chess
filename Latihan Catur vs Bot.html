@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Latihan Catur vs Bot</title>
+<meta name="claude:search" content="Web latihan catur lawan bot. Pilih warna dan level, main di papan sentuh, minta hint langkah terbaik beserta alasannya, undo, dan panah penanda langkah bot. Mesin catur jalan di browser, tanpa akun.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#262421}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#262421;color:#fff;font:15px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+h1{font-size:18px;margin:0;text-align:center;padding:12px}
+#log{display:flex;align-items:center;gap:12px;overflow-x:auto;white-space:nowrap;padding:0 14px;min-height:40px;font-weight:700}
+#log b{color:#aaa8a5;margin-left:8px}
+#log span:last-child{background:#3c3a37;border-radius:4px;padding:2px 8px}
+.mid{margin:auto 0}
+.pl{display:flex;align-items:center;gap:10px;padding:12px 10px}
+.av{width:44px;height:44px;border-radius:6px;background:#3c3a37;display:flex;align-items:center;justify-content:center;font-size:28px}
+.nm{flex:1;font-weight:700;line-height:1.2}.nm span{display:block;color:#aaa8a5;font-weight:500;font-size:13px}
+.ck{min-width:108px;text-align:right;border-radius:6px;padding:8px 12px;font-size:24px;font-weight:700;background:#3c3a37;color:#8b8986;font-variant-numeric:tabular-nums}
+.ck.on{background:#000;color:#fff}
+.bw{position:relative;width:100%;max-width:max(260px,calc(100vh - 310px));max-width:max(260px,calc(100dvh - 310px));margin:0 auto}
+#tm,#close{grid-column:1/3}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;font-size:min(10.6vw,52px);line-height:1;cursor:pointer}
+.sq.l{background:#eeeed2}.sq.d{background:#769656}
+.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(255,255,40,.45)}
+.sq.hf::after,.sq.ht::after{content:"";position:absolute;inset:0;border:3px solid #e8862b}
+.sq.chk{box-shadow:inset 0 0 0 4px #d12}
+.dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.2)}
+.cap::after{content:"";position:absolute;inset:2%;border-radius:50%;border:5px solid rgba(0,0,0,.2)}
+.pc{position:relative;z-index:1;width:86%;height:86%;pointer-events:none}
+.co{position:absolute;z-index:2;font-size:10px;font-weight:700;pointer-events:none}
+.co.r{left:2px;top:1px}.co.f{right:3px;bottom:0}
+.sq.l .co{color:#769656}.sq.d .co{color:#eeeed2}
+#arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#status{text-align:center;color:#aaa8a5;font-size:13px;padding:4px 10px;min-height:26px}
+#hintbox{display:none;margin:4px 10px;background:#312e2b;border-radius:8px;padding:10px 12px}
+#hintbox ul{margin:6px 0 0;padding-left:18px}#hintbox .ev{color:#aaa8a5;font-size:13px;margin-top:4px}
+#opt{position:fixed;z-index:20;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#312e2b;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 100vmax rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#opt[hidden]{display:none}
+select,button{font:inherit;color:#fff;border:0;border-radius:8px;min-height:44px;background:#45423e;padding:0 10px;cursor:pointer}
+#new{background:#769656;font-weight:700}
+nav{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 10px}
+nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;color:#c3c2c0;min-height:56px;justify-content:center}
+nav button i{font-style:normal;font-size:24px;line-height:1}
+button:disabled{opacity:.35}
+:focus-visible{outline:3px solid #e8862b;outline-offset:-2px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="w1" viewBox="73 -1552 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M315 -1Q304 56 304 114Q304 274 386.5 420.5Q469 567 615 645Q653 666 693 681Q663 710 642 748Q600 823 600 905Q600 988 642.5 1063.5Q685 1139 762 1181Q789 1195 818 1205Q792 1224 777 1253Q754 1292 754.0 1334.0Q754 1376 776.0 1414.5Q798 1453 837.0 1474.0Q876 1495 917 1495Q957 1495 996.0 1474.0Q1035 1453 1057.5 1414.5Q1080 1376 1080.0 1334.0Q1080 1292 1059 1253Q1042 1224 1017 1204Q1044 1195 1074 1181Q1149 1139 1192.0 1063.5Q1235 988 1235 905Q1235 823 1194 748Q1172 710 1142 681Q1180 665 1218 645Q1365 567 1448.0 420.5Q1531 274 1531 114Q1531 56 1519 -1Z"/></g></symbol><symbol id="b1" viewBox="73 -1552 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M315 -1Q304 56 304 114Q304 274 386.5 420.5Q469 567 615 645Q653 666 693 681Q663 710 642 748Q600 823 600 905Q600 988 642.5 1063.5Q685 1139 762 1181Q789 1195 818 1205Q792 1224 777 1253Q754 1292 754.0 1334.0Q754 1376 776.0 1414.5Q798 1453 837.0 1474.0Q876 1495 917 1495Q957 1495 996.0 1474.0Q1035 1453 1057.5 1414.5Q1080 1376 1080.0 1334.0Q1080 1292 1059 1253Q1042 1224 1017 1204Q1044 1195 1074 1181Q1149 1139 1192.0 1063.5Q1235 988 1235 905Q1235 823 1194 748Q1172 710 1142 681Q1180 665 1218 645Q1365 567 1448.0 420.5Q1531 274 1531 114Q1531 56 1519 -1Z"/></g></symbol><symbol id="w2" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M790 1254Q827 1277 827 1316Q827 1341 812.0 1369.5Q797 1398 797 1420Q797 1466 855 1496Q940 1415 947.5 1370.5Q955 1326 955 1313Q955 1266 921 1254H925Q925 1253 923 1253Q1459 913 1504 0H534Q521 56 521 114Q521 274 723.5 415.5Q926 557 926 670Q926 678 925 685Q859 518 742 518Q742 518 732 518Q642 372 539 372Q535 372 532 372L580 476L473 396Q359 424 332 507Q420 736 420 926Q420 953 418 979Q466 1088 565 1192Q568 1202 568 1211Q568 1239 545.5 1252.0Q523 1265 523 1300Q523 1337 543 1403Q647 1376 703 1254ZM533 999V983Q537 953 545 953H566Q635 953 635 1002Q635 1036 678 1084H672Q576 1084 539 1020ZM424 549V525Q424 496 452 496H462Q534 511 534 564L527 598Q465 598 424 549ZM922 1174 974 1085Q1349 816 1355 52H1432Q1387 902 922 1174Z"/></g></symbol><symbol id="b2" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M790 1254Q827 1277 827 1316Q827 1341 812.0 1369.5Q797 1398 797 1420Q797 1466 855 1496Q940 1415 947.5 1370.5Q955 1326 955 1313Q955 1266 921 1254H925Q925 1253 923 1253Q1459 913 1504 0H534Q521 56 521 114Q521 274 723.5 415.5Q926 557 926 670Q926 678 925 685Q859 518 742 518Q742 518 732 518Q642 372 539 372Q535 372 532 372L580 476L473 396Q359 424 332 507Q420 736 420 926Q420 953 418 979Q466 1088 565 1192Q568 1202 568 1211Q568 1239 545.5 1252.0Q523 1265 523 1300Q523 1337 543 1403Q647 1376 703 1254ZM533 999V983Q537 953 545 953H566Q635 953 635 1002Q635 1036 678 1084H672Q576 1084 539 1020ZM424 549V525Q424 496 452 496H462Q534 511 534 564L527 598Q465 598 424 549ZM922 1174 974 1085Q1349 816 1355 52H1432Q1387 902 922 1174Z"/></g></symbol><symbol id="w3" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M684 514Q684 574 716 627Q724 644 735 658Q675 696 639 759Q598 831 597 911V915Q598 995 639 1068Q682 1143 760 1185Q788 1199 818 1209Q792 1227 775 1256Q753 1295 753 1336Q753 1379 775.5 1416.5Q798 1454 837.0 1475.0Q876 1496 918 1496Q959 1496 998.0 1475.0Q1037 1454 1059.5 1416.5Q1082 1379 1082 1336Q1082 1295 1061 1256Q1045 1227 1019 1208Q1047 1199 1076 1185Q1153 1143 1197 1068Q1239 995 1240 915V911Q1239 831 1197 759Q1160 697 1102 659Q1113 644 1121 627Q1152 574 1152 514Q1152 456 1120 402L1398 0H438L709 404Q684 457 684 514ZM977 738V862H1149V970H977V1094H859V970H687V862H859V738Z"/></g></symbol><symbol id="b3" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M684 514Q684 574 716 627Q724 644 735 658Q675 696 639 759Q598 831 597 911V915Q598 995 639 1068Q682 1143 760 1185Q788 1199 818 1209Q792 1227 775 1256Q753 1295 753 1336Q753 1379 775.5 1416.5Q798 1454 837.0 1475.0Q876 1496 918 1496Q959 1496 998.0 1475.0Q1037 1454 1059.5 1416.5Q1082 1379 1082 1336Q1082 1295 1061 1256Q1045 1227 1019 1208Q1047 1199 1076 1185Q1153 1143 1197 1068Q1239 995 1240 915V911Q1239 831 1197 759Q1160 697 1102 659Q1113 644 1121 627Q1152 574 1152 514Q1152 456 1120 402L1398 0H438L709 404Q684 457 684 514ZM977 738V862H1149V970H977V1094H859V970H687V862H859V738Z"/></g></symbol><symbol id="w4" viewBox="73 -1551 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M1238 1156V1250H598V1156ZM1312 179V290H524V179ZM776 1494H1053V1339H1224V1494H1494V1332H1379V1188L1287 1038V453L1379 304V161H1494V-2H341V161H456V304L549 456H550V1037H549L456 1188V1332H341V1494H606V1339H776ZM1439 54V109H397V54Z"/></g></symbol><symbol id="b4" viewBox="73 -1551 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M1238 1156V1250H598V1156ZM1312 179V290H524V179ZM776 1494H1053V1339H1224V1494H1494V1332H1379V1188L1287 1038V453L1379 304V161H1494V-2H341V161H456V304L549 456H550V1037H549L456 1188V1332H341V1494H606V1339H776ZM1439 54V109H397V54Z"/></g></symbol><symbol id="w5" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M333 1019Q238 1021 226 1116Q226 1144 240.5 1169.5Q255 1195 282.0 1209.0Q309 1223 338 1223Q366 1223 393.0 1209.0Q420 1195 434.0 1169.5Q448 1144 448 1116Q444 1052 387 1030L626 524L574 1226Q491 1226 473 1319Q473 1347 487.5 1372.0Q502 1397 528.5 1411.0Q555 1425 586 1425Q614 1425 640.5 1411.0Q667 1397 681.5 1372.0Q696 1347 696 1319Q694 1274 648 1240L837 492L880 1312Q813 1342 811 1390Q811 1418 826.0 1444.0Q841 1470 867.5 1483.0Q894 1496 921 1496Q950 1496 976.5 1483.0Q1003 1470 1018.0 1444.0Q1033 1418 1033 1390Q1030 1336 963 1312L1001 490L1186 1230Q1140 1277 1140 1319Q1140 1346 1154.5 1371.5Q1169 1397 1196.0 1411.0Q1223 1425 1250 1425Q1280 1425 1307.0 1411.0Q1334 1397 1348.5 1371.5Q1363 1346 1363 1319Q1352 1234 1266 1218L1174 524L1431 1039Q1388 1073 1388 1116Q1388 1144 1402.5 1169.5Q1417 1195 1443.5 1208.5Q1470 1222 1498 1222Q1528 1222 1554.5 1208.5Q1581 1195 1595.5 1169.5Q1610 1144 1610 1116Q1597 1022 1498 1022L1338 559V0H477V559ZM1281 356V434H554V356ZM1281 58V137H554V58Z"/></g></symbol><symbol id="b5" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M333 1019Q238 1021 226 1116Q226 1144 240.5 1169.5Q255 1195 282.0 1209.0Q309 1223 338 1223Q366 1223 393.0 1209.0Q420 1195 434.0 1169.5Q448 1144 448 1116Q444 1052 387 1030L626 524L574 1226Q491 1226 473 1319Q473 1347 487.5 1372.0Q502 1397 528.5 1411.0Q555 1425 586 1425Q614 1425 640.5 1411.0Q667 1397 681.5 1372.0Q696 1347 696 1319Q694 1274 648 1240L837 492L880 1312Q813 1342 811 1390Q811 1418 826.0 1444.0Q841 1470 867.5 1483.0Q894 1496 921 1496Q950 1496 976.5 1483.0Q1003 1470 1018.0 1444.0Q1033 1418 1033 1390Q1030 1336 963 1312L1001 490L1186 1230Q1140 1277 1140 1319Q1140 1346 1154.5 1371.5Q1169 1397 1196.0 1411.0Q1223 1425 1250 1425Q1280 1425 1307.0 1411.0Q1334 1397 1348.5 1371.5Q1363 1346 1363 1319Q1352 1234 1266 1218L1174 524L1431 1039Q1388 1073 1388 1116Q1388 1144 1402.5 1169.5Q1417 1195 1443.5 1208.5Q1470 1222 1498 1222Q1528 1222 1554.5 1208.5Q1581 1195 1595.5 1169.5Q1610 1144 1610 1116Q1597 1022 1498 1022L1338 559V0H477V559ZM1281 356V434H554V356ZM1281 58V137H554V58Z"/></g></symbol><symbol id="w6" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#fff" stroke="#222" stroke-width="80" paint-order="stroke" stroke-linejoin="round" d="M848 967Q849 970 851 973Q816 1016 765 1044Q691 1085 613.0 1085.0Q535 1085 461.5 1044.5Q388 1004 346.0 929.5Q304 855 304 775Q304 694 345.0 621.0Q386 548 460 508Q482 494 505 486H848ZM989 486H1331Q1355 494 1377 508Q1451 548 1491.5 621.0Q1532 694 1532 775Q1532 855 1490.5 929.5Q1449 1004 1375.5 1044.5Q1302 1085 1223 1085Q1146 1085 1072 1044Q1020 1016 986 973Q988 970 989 967ZM540 383V80H1297V383ZM458 0V383Q416 396 378 418Q309 472 255.0 570.0Q201 668 201 775Q201 883 256.0 981.5Q311 1080 410.0 1133.0Q509 1186 613 1186Q693 1186 769 1155V1157Q769 1193 787.0 1224.5Q805 1256 837 1274Q850 1281 866 1285V1339H758V1409H866V1496H971V1409H1079V1339H971V1285Q987 1281 1000 1274Q1031 1256 1049.5 1224.5Q1068 1193 1068 1157V1155Q1144 1186 1223 1186Q1327 1186 1426.0 1133.0Q1525 1080 1580.0 981.5Q1635 883 1635 775Q1635 668 1581.0 570.0Q1527 472 1459 418Q1420 396 1379 383V0ZM825 1149Q825 1124 837.5 1102.5Q850 1081 872.5 1068.5Q895 1056 918 1056Q942 1056 964.5 1068.5Q987 1081 999.0 1102.5Q1011 1124 1011 1149Q1011 1173 999.0 1195.5Q987 1218 964.5 1229.5Q942 1241 918 1241Q895 1241 872.5 1229.5Q850 1218 837.5 1195.5Q825 1173 825 1149ZM1245 331V131H592V331ZM798 537H518Q500 544 483 556Q422 589 389.0 649.5Q356 710 356 777Q356 843 390.0 904.5Q424 966 483.5 999.5Q543 1033 607 1033Q669 1033 730 1000Q771 977 800 941Q798 938 798 936ZM1039 936Q1039 938 1037 941Q1066 977 1107 1000Q1168 1033 1229 1033Q1294 1033 1353.5 999.5Q1413 966 1447.0 904.5Q1481 843 1481 777Q1481 710 1448.0 649.5Q1415 589 1354 556Q1336 544 1318 537H1039Z"/></g></symbol><symbol id="b6" viewBox="74 -1553 1688 1688"><g transform="scale(1,-1)"><path fill="#262422" d="M848 967Q849 970 851 973Q816 1016 765 1044Q691 1085 613.0 1085.0Q535 1085 461.5 1044.5Q388 1004 346.0 929.5Q304 855 304 775Q304 694 345.0 621.0Q386 548 460 508Q482 494 505 486H848ZM989 486H1331Q1355 494 1377 508Q1451 548 1491.5 621.0Q1532 694 1532 775Q1532 855 1490.5 929.5Q1449 1004 1375.5 1044.5Q1302 1085 1223 1085Q1146 1085 1072 1044Q1020 1016 986 973Q988 970 989 967ZM540 383V80H1297V383ZM458 0V383Q416 396 378 418Q309 472 255.0 570.0Q201 668 201 775Q201 883 256.0 981.5Q311 1080 410.0 1133.0Q509 1186 613 1186Q693 1186 769 1155V1157Q769 1193 787.0 1224.5Q805 1256 837 1274Q850 1281 866 1285V1339H758V1409H866V1496H971V1409H1079V1339H971V1285Q987 1281 1000 1274Q1031 1256 1049.5 1224.5Q1068 1193 1068 1157V1155Q1144 1186 1223 1186Q1327 1186 1426.0 1133.0Q1525 1080 1580.0 981.5Q1635 883 1635 775Q1635 668 1581.0 570.0Q1527 472 1459 418Q1420 396 1379 383V0ZM825 1149Q825 1124 837.5 1102.5Q850 1081 872.5 1068.5Q895 1056 918 1056Q942 1056 964.5 1068.5Q987 1081 999.0 1102.5Q1011 1124 1011 1149Q1011 1173 999.0 1195.5Q987 1218 964.5 1229.5Q942 1241 918 1241Q895 1241 872.5 1229.5Q850 1218 837.5 1195.5Q825 1173 825 1149ZM1245 331V131H592V331ZM798 537H518Q500 544 483 556Q422 589 389.0 649.5Q356 710 356 777Q356 843 390.0 904.5Q424 966 483.5 999.5Q543 1033 607 1033Q669 1033 730 1000Q771 977 800 941Q798 938 798 936ZM1039 936Q1039 938 1037 941Q1066 977 1107 1000Q1168 1033 1229 1033Q1294 1033 1353.5 999.5Q1413 966 1447.0 904.5Q1481 843 1481 777Q1481 710 1448.0 649.5Q1415 589 1354 556Q1336 544 1318 537H1039Z"/></g></symbol></svg>
+<main>
+<h1>Latihan catur</h1>
+<div id="log"></div>
+<div class="mid">
+<div class="pl" id="pt"></div>
+<div class="bw"><div id="board" role="grid" aria-label="Papan catur"></div><svg id="arr" viewBox="0 0 80 80" aria-hidden="true"></svg></div>
+<div class="pl" id="pb"></div>
+<div id="status" aria-live="polite"></div>
+<div id="hintbox" aria-live="polite"></div>
+</div>
+<div id="opt" hidden>
+<select id="lvl" aria-label="Level bot"><option value="0">Pemula</option><option value="1">Menengah</option><option value="2">Susah</option><option value="3" selected>Maksimal</option></select>
+<select id="col" aria-label="Warna lu"><option value="1">Main putih</option><option value="-1">Main hitam</option><option value="0">Acak</option></select>
+<select id="tm" aria-label="Waktu"><option value="0">Tanpa waktu</option><option value="180">3 menit</option><option value="300" selected>5 menit</option><option value="600">10 menit</option></select>
+<button id="flip">Putar papan</button><button id="new">Game baru</button>
+<button id="close">Tutup</button>
+</div>
+<nav>
+<button id="menu"><i>☰</i>Pilihan</button>
+<button id="hint"><i>✦</i>Hint</button>
+<button id="undo"><i>‹</i>Mundur</button>
+<button id="redo"><i>›</i>Maju</button>
+</nav>
+</main>
+<script>
+(()=>{
+/* ===== Engine (0x88) ===== */
+const V=[0,100,320,330,500,900,0],INF=1e5;
+const N8=[33,31,18,14,-33,-31,-18,-14],K8=[1,-1,16,-16,17,15,-17,-15],DG=[17,15,-17,-15],ST=[1,-1,16,-16];
+const CM=new Uint8Array(128).fill(15);CM[4]=12;CM[0]=13;CM[7]=14;CM[116]=3;CM[112]=7;CM[119]=11;
+const B=new Int8Array(128),kp=[4,116],KL=[],HS=new Int32Array(16384);
+let side=1,cr=15,ep=-1,nodes=0,stop=false,deadline=0;
+const sqn=s=>"abcdefgh"[s&7]+((s>>4)+1);
+function att(s,by){
+  const pd=by>0?-16:16;
+  for(const d of [pd+1,pd-1]){const q=s+d;if(!(q&136)&&B[q]===by)return true}
+  for(const d of N8){const q=s+d;if(!(q&136)&&B[q]===2*by)return true}
+  for(const d of K8){const q=s+d;if(!(q&136)&&B[q]===6*by)return true}
+  for(const d of DG){let q=s+d;while(!(q&136)){const p=B[q];if(p){if(p===3*by||p===5*by)return true;break}q+=d}}
+  for(const d of ST){let q=s+d;while(!(q&136)){const p=B[q];if(p){if(p===4*by||p===5*by)return true;break}q+=d}}
+  return false;
+}
+function gen(co){
+  const ms=[],me=side,add=(f,t,p=0,fl=0)=>ms.push(f|(t<<7)|(p<<14)|(fl<<17));
+  for(let s=0;s<128;s++){
+    if(s&136){s+=7;continue}
+    const p=B[s]*me;if(p<=0)continue;
+    if(p===1){
+      const fw=16*me,r=s>>4,q=s+fw,last=me>0?6:1;
+      if(!B[q]){
+        if(r===last)[5,4,3,2].forEach(x=>add(s,q,x));
+        else if(!co){add(s,q);if(r===(me>0?1:6)&&!B[q+fw])add(s,q+fw)}
+      }
+      for(const d of [fw+1,fw-1]){
+        const c=s+d;if(c&136)continue;
+        if(B[c]*me<0){if(r===last)[5,4,3,2].forEach(x=>add(s,c,x));else add(s,c)}
+        else if(c===ep)add(s,c,0,1);
+      }
+    }else if(p===2||p===6){
+      for(const d of p===2?N8:K8){const c=s+d;if(!(c&136)&&B[c]*me<=0&&(!co||B[c]))add(s,c)}
+      if(p===6&&!co&&s===(me>0?4:116)&&!att(s,-me)){
+        const o=me>0?0:112,k=me>0?1:4,q=me>0?2:8;
+        if(cr&k&&!B[o+5]&&!B[o+6]&&B[o+7]===4*me&&!att(o+5,-me)&&!att(o+6,-me))add(s,o+6,0,2);
+        if(cr&q&&!B[o+1]&&!B[o+2]&&!B[o+3]&&B[o]===4*me&&!att(o+3,-me)&&!att(o+2,-me))add(s,o+2,0,2);
+      }
+    }else{
+      for(const d of p===3?DG:p===4?ST:K8){
+        let c=s+d;
+        while(!(c&136)){
+          if(B[c]*me>0)break;
+          if(B[c]){add(s,c);break}
+          if(!co)add(s,c);
+          c+=d;
+        }
+      }
+    }
+  }
+  return ms;
+}
+function make(m){
+  const f=m&127,t=(m>>7)&127,pr=(m>>14)&7,fl=(m>>17)&3,p=B[f];
+  const u={m,cap:B[t],cs:cr,ep,k0:kp[0],k1:kp[1]};
+  B[t]=pr?pr*side:p;B[f]=0;
+  if(fl===1){const c=t-16*side;u.eps=c;u.cap=B[c];B[c]=0}
+  if(fl===2){if(t>f){B[t-1]=B[t+1];B[t+1]=0}else{B[t+1]=B[t-2];B[t-2]=0}}
+  if(Math.abs(p)===6)kp[side>0?0:1]=t;
+  cr&=CM[f]&CM[t];
+  ep=Math.abs(p)===1&&Math.abs(t-f)===32?(f+t)/2:-1;
+  side=-side;return u;
+}
+function unmake(u){
+  side=-side;
+  const m=u.m,f=m&127,t=(m>>7)&127,fl=(m>>17)&3;
+  B[f]=(m>>14)&7?side:B[t];B[t]=u.cap;
+  if(fl===1){B[t]=0;B[u.eps]=u.cap}
+  if(fl===2){if(t>f){B[t+1]=B[t-1];B[t-1]=0}else{B[t-2]=B[t+1];B[t+1]=0}}
+  cr=u.cs;ep=u.ep;kp[0]=u.k0;kp[1]=u.k1;
+}
+const kmov=()=>kp[side<0?0:1];
+function legal(){const o=[];for(const m of gen()){const u=make(m);if(!att(kmov(),side))o.push(m);unmake(u)}return o}
+const inCheck=()=>att(kp[side>0?0:1],-side);
+function ev(){
+  let s=0,np=0,wb=0,bb=0;
+  const wmin=[8,8,8,8,8,8,8,8],bmax=[-1,-1,-1,-1,-1,-1,-1,-1];
+  for(let q=0;q<128;q++){
+    if(q&136){q+=7;continue}
+    const p=B[q];if(!p)continue;
+    const t=p<0?-p:p;
+    if(t>1&&t<6)np+=V[t];
+    if(t===3){if(p>0)wb++;else bb++}
+    if(t===1){const f=q&7,r=q>>4;if(p>0){if(r<wmin[f])wmin[f]=r}else if(r>bmax[f])bmax[f]=r}
+  }
+  if(wb>1)s+=30;if(bb>1)s-=30;
+  for(let q=0;q<128;q++){
+    if(q&136){q+=7;continue}
+    const p=B[q];if(!p)continue;
+    const c=p>0?1:-1,t=c*p,f=q&7,r=q>>4,rr=c>0?r:7-r;
+    const ce=14-(Math.abs(2*f-7)+Math.abs(2*rr-7));
+    let x=0;
+    if(t===1){
+      x=rr*9+(f===3||f===4?rr*3:0);
+      let pass=true;
+      for(let g=Math.max(0,f-1);g<=Math.min(7,f+1);g++){if(c>0?bmax[g]>r:wmin[g]<r)pass=false}
+      if(pass)x+=rr*rr*3;
+    }else if(t===2)x=ce*3;
+    else if(t===3)x=ce*2;
+    else if(t===4)x=rr===6?20:0;
+    else if(t===5)x=ce;
+    else x=np>2400?-rr*14+(f<2||f>5?12:0):ce*4;
+    s+=c*(V[t]+x);
+  }
+  return s*side;
+}
+function ord(ms,first,pl){
+  const k=KL[pl]||[];
+  return ms.map(m=>{
+    let s=0;const t=Math.abs(B[(m>>7)&127]);
+    if(t)s=10*V[t]-V[Math.abs(B[m&127])]/10+2000;
+    else if(m===k[0])s=900;else if(m===k[1])s=800;
+    else s=HS[(m&127)*128+((m>>7)&127)]/100;
+    if((m>>14)&7)s+=3000;
+    if(m===first)s+=1e6;
+    return[s,m];
+  }).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+function qs(a,b,pl=0){
+  if((++nodes&1023)===0&&Date.now()>deadline)stop=true;
+  if(stop)return 0;
+  const chk=inCheck();
+  if(!chk){const st=ev();if(st>=b)return b;if(st>a)a=st}
+  let lc=0,best=chk?-INF:a;
+  for(const m of ord(chk?gen():gen(true),0,99)){
+    const u=make(m);
+    if(att(kmov(),side)){unmake(u);continue}
+    lc++;
+    const sc=-qs(-b,-a,pl+1);
+    unmake(u);
+    if(stop)return 0;
+    if(sc>=b)return b;
+    if(sc>best)best=sc;if(sc>a)a=sc;
+  }
+  if(chk&&lc===0)return -30000+pl;
+  return best;
+}
+function hasPieces(){for(let q=0;q<128;q++){if(q&136){q+=7;continue}const p=B[q]*side;if(p>1&&p<6)return true}return false}
+function ab(d,a,b,pl,nn){
+  if((++nodes&1023)===0&&Date.now()>deadline)stop=true;
+  if(stop)return 0;
+  const chk=inCheck();
+  if(chk&&pl<30)d++;
+  if(d<=0)return qs(a,b);
+  if(!nn&&!chk&&d>=3&&b<29000&&hasPieces()){
+    const e=ep;side=-side;ep=-1;
+    const sc=-ab(d-3,-b,-b+1,pl+1,true);
+    side=-side;ep=e;
+    if(stop)return 0;
+    if(sc>=b)return b;
+  }
+  let n=0;
+  for(const m of ord(gen(),0,pl)){
+    const quiet=!B[(m>>7)&127]&&!((m>>14)&7)&&((m>>17)&3)!==1;
+    const u=make(m);
+    if(att(kmov(),side)){unmake(u);continue}
+    n++;let sc;
+    if(n>3&&d>=3&&!chk&&quiet){sc=-ab(d-2,-a-1,-a,pl+1);if(sc>a)sc=-ab(d-1,-b,-a,pl+1)}
+    else sc=-ab(d-1,-b,-a,pl+1);
+    unmake(u);
+    if(stop)return 0;
+    if(sc>=b){
+      if(quiet){const k=KL[pl]||(KL[pl]=[0,0]);if(k[0]!==m){k[1]=k[0];k[0]=m}HS[(m&127)*128+((m>>7)&127)]+=d*d*10}
+      return b;
+    }
+    if(sc>a)a=sc;
+  }
+  if(!n)return chk?-30000+pl:0;
+  return a;
+}
+function search(ms,maxd,tl){
+  deadline=Date.now()+tl;stop=false;nodes=0;HS.fill(0);KL.length=0;
+  let best=ms[0],bestS=0,prev=0,same=0;const t0=Date.now();
+  for(let d=1;d<=maxd;d++){
+    let bs=-INF,bm=best,a=-INF;
+    for(const m of ord(ms,best,0)){
+      const u=make(m);const sc=-ab(d-1,-INF,-a,1);unmake(u);
+      if(stop)break;
+      if(sc>bs){bs=sc;bm=m}if(sc>a)a=sc;
+    }
+    if(stop)break;
+    best=bm;bestS=bs;
+    if(bs>29000)break;
+    same=bm===prev?same+1:0;prev=bm;
+    const el=Date.now()-t0;
+    if(ms.length===1||el>tl*.35||(same>=2&&el>tl*.15))break;
+  }
+  return{m:best,s:bestS};
+}
+function fromFen(fen){
+  const[pl,tn,cs,eps]=fen.split(" ");
+  B.fill(0);
+  pl.split("/").forEach((row,i)=>{
+    let f=0;
+    for(const ch of row){
+      if(/\d/.test(ch))f+=+ch;
+      else{
+        const t="pnbrqk".indexOf(ch.toLowerCase())+1,s=(7-i)*16+f,w=ch===ch.toUpperCase();
+        B[s]=w?t:-t;if(t===6)kp[w?0:1]=s;f++;
+      }
+    }
+  });
+  side=tn==="w"?1:-1;
+  cr=(cs.includes("K")?1:0)|(cs.includes("Q")?2:0)|(cs.includes("k")?4:0)|(cs.includes("q")?8:0);
+  ep=eps&&eps!=="-"?"abcdefgh".indexOf(eps[0])+"12345678".indexOf(eps[1])*16:-1;
+}
+function toFen(){
+  let o=[];
+  for(let r=7;r>=0;r--){
+    let row="",e=0;
+    for(let f=0;f<8;f++){
+      const p=B[r*16+f];
+      if(!p)e++;
+      else{if(e){row+=e;e=0}const c="pnbrqk"[Math.abs(p)-1];row+=p>0?c.toUpperCase():c}
+    }
+    if(e)row+=e;o.push(row);
+  }
+  const c=(cr&1?"K":"")+(cr&2?"Q":"")+(cr&4?"k":"")+(cr&8?"q":"");
+  return o.join("/")+" "+(side>0?"w":"b")+" "+(c||"-")+" "+(ep>=0?sqn(ep):"-")+" 0 1";
+}
+
+/* ===== Penjelasan langkah ===== */
+const NM=["","pion","kuda","gajah","benteng","ratu","raja"],LT=["","","N","B","R","Q","K"];
+function info(fen,m){
+  fromFen(fen);
+  const f=m&127,t=(m>>7)&127,pr=(m>>14)&7,fl=(m>>17)&3,p=Math.abs(B[f]),mover=side;
+  const cap=fl===1?1:Math.abs(B[t]);
+  const u=make(m);
+  const chk=inCheck(),nl=legal().length,hang=cap&&att(t,side);
+  unmake(u);
+  let san;
+  if(fl===2)san=t>f?"O-O":"O-O-O";
+  else{
+    san=(p===1?(cap?"abcdefgh"[f&7]:""):LT[p])+(cap?"x":"")+sqn(t)+(pr?"="+LT[pr]:"");
+  }
+  san+=chk?(nl?"+":"#"):"";
+  const why=[];
+  if(chk&&!nl)why.push("Skakmat. Raja lawan nggak punya jalan keluar.");
+  else if(chk)why.push("Skak. Lawan dipaksa nanggepin raja dulu.");
+  if(fl===2)why.push("Rokade: raja pindah ke tempat aman dan benteng ikut masuk permainan.");
+  if(cap){
+    why.push("Makan "+NM[cap]+" lawan"+(cap>=p&&cap>1?" (nilainya sepadan atau lebih besar dari bidak lu)":"")+".");
+    if(!hang&&!chk)why.push("Kotak tujuannya nggak bisa dibalas, jadi materi lu nambah gratis.");
+  }
+  if(pr)why.push("Promosi jadi ratu, bidak paling kuat.");
+  const back=mover>0?0:7;
+  if(!why.length){
+    if((p===2||p===3)&&(f>>4)===back)why.push("Ngembangin "+NM[p]+" dari barisan awal biar ikut aktif.");
+    else if(p===1&&((t&7)===3||(t&7)===4))why.push("Ngambil ruang di tengah papan, area paling penting di awal game.");
+    else if(p===4)why.push("Benteng pindah ke kolom yang lebih aktif.");
+    else why.push("Posisi "+NM[p]+" jadi lebih bagus tanpa ngasih celah buat lawan.");
+  }
+  return{san,why};
+}
+
+/* ===== Game ===== */
+const START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const LV=[{d:2,t:200,r:.3},{d:4,t:350,r:.06},{d:7,t:600,r:0},{d:20,t:3000,r:0}];
+const G={fen:START,hist:[START],sans:[],me:1,flip:false,sel:null,moves:[],last:null,hint:null,busy:false,over:false,redo:[],clk:{1:3e5,"-1":3e5},t0:0};
+const $=id=>document.getElementById(id);
+const pc=(w,t)=>`<svg class="pc ${w?"w":"b"}"><use href="#${w?"w":"b"}${t}"/></svg>`;
+const dec=m=>({m,f:sqn(m&127),t:sqn((m>>7)&127),pr:(m>>14)&7});
+
+function render(){
+  fromFen(G.fen);
+  const turn=side;
+  const lm=turn===G.me&&!G.over?legal().map(dec):[];
+  G.moves=lm;
+  const chkSq=inCheck()?sqn(kp[turn>0?0:1]):null;
+  const targets=G.sel?lm.filter(x=>x.f===G.sel):[];
+  let h="";
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+    const file=G.flip?7-j:j,rank=G.flip?i:7-i,n="abcdefgh"[file]+(rank+1),p=B[rank*16+file];
+    let c="sq "+((file+rank)%2?"l":"d");
+    if(G.last&&(G.last.f===n||G.last.t===n))c+=" last";
+    if(G.sel===n)c+=" sel";
+    if(G.hint&&G.hint.f===n)c+=" hf";
+    if(G.hint&&G.hint.t===n)c+=" ht";
+    if(chkSq===n)c+=" chk";
+    if(targets.some(x=>x.t===n))c+=p?" cap":" dot";
+    h+=`<div class="${c}" data-sq="${n}" role="gridcell" aria-label="${n}">`+
+      (j===0?`<span class="co r">${rank+1}</span>`:"")+(i===7?`<span class="co f">${"abcdefgh"[file]}</span>`:"")+
+      (p?pc(p>0,Math.abs(p)):"")+`</div>`;
+  }
+  $("board").innerHTML=h;drawArrows();
+  let s="";
+  if(G.over)s=G.over;
+  else if(G.busy)s="Bot lagi mikir...";
+  else s="Giliran lu ("+(G.me>0?"putih":"hitam")+")"+(inCheck()?" , lu lagi skak!":"");
+  $("status").textContent=s;
+  const card=c=>`<div class="av">${pc(c>0,c===G.me?1:2)}</div><div class="nm">${c===G.me?"Lu":"Bot"}<span>${c===G.me?(c>0?"Putih":"Hitam"):$("lvl").selectedOptions[0].text}</span></div><div class="ck" data-c="${c}"></div>`,meDown=G.flip===(G.me<0);
+  $("pt").innerHTML=card(meDown?-G.me:G.me);
+  $("pb").innerHTML=card(meDown?G.me:-G.me);
+  clocks();
+  $("log").innerHTML=G.sans.map((x,i)=>(i%2?"":`<b>${i/2+1}.</b>`)+`<span>${x}</span>`).join("");
+  $("log").scrollLeft=1e6;
+  $("redo").disabled=G.busy||!G.redo.length;
+  $("hint").disabled=G.busy||!!G.over||turn!==G.me;
+  $("undo").disabled=G.busy||G.hist.length<2||(turn!==G.me&&!G.over);
+}
+const turnNow=()=>G.fen.split(" ")[1]==="w"?1:-1;
+const left=c=>Math.max(0,G.clk[c]-(G.t0&&!G.over&&c===turnNow()?Date.now()-G.t0:0));
+const tc=()=>+$("tm").value*1000||Infinity;
+function clocks(){
+  document.querySelectorAll(".ck").forEach(e=>{e.hidden=tc()===Infinity;const c=+e.dataset.c,t=Math.ceil(left(c)/1000);e.textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");e.classList.toggle("on",!G.over&&c===turnNow())});
+}
+setInterval(()=>{
+  if(G.over)return;
+  const c=turnNow();
+  if(left(c)<=0){G.clk[c]=0;G.over=c===G.me?"Waktu lu habis. Bot menang.":"Waktu bot habis. Lu menang!";G.busy=false;render()}else clocks();
+},250);
+function arrow(mv,col){
+  const c=n=>{const fi="abcdefgh".indexOf(n[0]),r=+n[1]-1;return G.flip?[(7-fi)*10+5,r*10+5]:[fi*10+5,(7-r)*10+5]};
+  const a=c(mv.f),b=c(mv.t);
+  const df=Math.abs(mv.f.charCodeAt(0)-mv.t.charCodeAt(0)),dr=Math.abs(mv.f[1]-mv.t[1]);
+  const pts=[a];
+  if((df===1&&dr===2)||(df===2&&dr===1))pts.push(Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0])?[a[0],b[1]]:[b[0],a[1]]);
+  pts.push(b);
+  const sx=pts[1][0]-a[0],sy=pts[1][1]-a[1],sl=Math.hypot(sx,sy)||1;
+  pts[0]=[a[0]+sx/sl*2.8,a[1]+sy/sl*2.8];
+  const L=pts[pts.length-1],P=pts[pts.length-2];
+  let ux=L[0]-P[0],uy=L[1]-P[1];const ln=Math.hypot(ux,uy)||1;ux/=ln;uy/=ln;
+  const hl=4.4,hw=2.7,tip=[L[0]-ux*1.2,L[1]-uy*1.2],base=[tip[0]-ux*hl,tip[1]-uy*hl],se=[base[0]+ux*hl*.3,base[1]+uy*hl*.3];
+  const path=pts.slice(0,-1).map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ")+" L"+se[0]+" "+se[1];
+  const head=`${tip[0]},${tip[1]} ${base[0]-uy*hw},${base[1]+ux*hw} ${base[0]+uy*hw},${base[1]-ux*hw}`;
+  return `<g opacity=".92"><path d="${path}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="${head}" fill="${col}"/></g>`;
+}
+function drawArrows(){
+  let s="";
+  if(G.last&&G.last.bot)s+=arrow(G.last,"#ffb020");
+  if(G.hint)s+=arrow(G.hint,"#00e676");
+  $("arr").innerHTML=s;
+}
+function checkEnd(){
+  fromFen(G.fen);
+  if(!legal().length){
+    if(inCheck())G.over=(side===G.me?"Skakmat. Bot menang, coba lagi.":"Skakmat. Lu menang!");
+    else G.over="Stalemate. Hasilnya seri.";
+  }
+}
+function play(m){
+  if(G.over)return;
+  const mv=turnNow();if(G.t0)G.clk[mv]=left(mv);G.t0=Date.now();G.redo=[];
+  const i=info(G.fen,m);
+  fromFen(G.fen);const byBot=side!==G.me;make(m);
+  G.fen=toFen();G.hist.push(G.fen);G.sans.push(i.san);
+  G.last={f:sqn(m&127),t:sqn((m>>7)&127),bot:byBot};
+  G.sel=null;G.hint=null;$("hintbox").style.display="none";
+  checkEnd();render();
+  if(!G.over){fromFen(G.fen);if(side!==G.me)botMove()}
+}
+function botMove(){
+  G.busy=true;render();
+  const fen=G.fen,lv=LV[+$("lvl").value];
+  setTimeout(()=>{
+    if(fen!==G.fen||G.over)return;
+    fromFen(fen);
+    const ms=legal();
+    let m;
+    if(Math.random()<lv.r)m=ms[Math.floor(Math.random()*ms.length)];
+    else m=search(ms,lv.d,Math.min(lv.t,Math.max(100,left(side)/20))).m;
+    G.busy=false;play(m);
+  },10);
+}
+function showHint(){
+  if(G.busy||G.over)return;
+  G.busy=true;$("status").textContent="Nyari langkah terbaik...";$("hint").disabled=true;
+  setTimeout(()=>{
+    fromFen(G.fen);
+    const ms=legal(),r=search(ms,14,2000);
+    const i=info(G.fen,r.m),d=dec(r.m);
+    G.hint={f:d.f,t:d.t};G.busy=false;
+    const e=r.s/100;
+    let tx;
+    if(r.s>29000)tx="Ada jalan menuju skakmat.";
+    else if(Math.abs(e)<.4)tx="Posisi imbang.";
+    else tx=(e>0?"Lu unggul ":"Lu tertinggal ")+Math.abs(e).toFixed(1)+" pion"+(Math.abs(e)>=3?" (besar banget)":"")+".";
+    $("hintbox").innerHTML=`<b>${i.san}</b> &nbsp;(${d.f} ke ${d.t})<ul>${i.why.map(x=>`<li>${x}</li>`).join("")}</ul><div class="ev">${tx} Coba pikirin dulu kenapa langkah ini bagus sebelum jalan.</div>`;
+    $("hintbox").style.display="block";
+    render();
+  },40);
+}
+function newGame(){
+  let c=+$("col").value;if(!c)c=Math.random()<.5?1:-1;
+  Object.assign(G,{fen:START,hist:[START],sans:[],me:c,flip:c<0,sel:null,moves:[],last:null,hint:null,busy:false,over:false,redo:[],clk:{1:tc(),"-1":tc()},t0:0});
+  $("hintbox").style.display="none";
+  render();
+  if(c<0)botMove();
+}
+
+$("board").addEventListener("click",e=>{
+  const el=e.target.closest(".sq");
+  if(!el||G.busy||G.over)return;
+  const n=el.dataset.sq;
+  fromFen(G.fen);
+  if(side!==G.me)return;
+  if(G.sel){
+    const c=G.moves.filter(x=>x.f===G.sel&&x.t===n);
+    if(c.length){const x=c.find(y=>y.pr===5)||c[0];play(x.m);return}
+  }
+  const rank=+n[1]-1,file="abcdefgh".indexOf(n[0]),p=B[rank*16+file];
+  G.sel=p*G.me>0?n:null;
+  render();
+});
+$("new").onclick=newGame;
+$("flip").onclick=()=>{G.flip=!G.flip;render()};
+$("hint").onclick=showHint;
+
+$("undo").onclick=()=>{
+  if(G.busy)return;
+  const turnMe=(()=>{fromFen(G.fen);return side===G.me})();
+  let n=turnMe?2:1;if(G.over&&!turnMe)n=1;
+  if(G.hist.length-1<n)n=G.hist.length-1;
+  if(n<=0)return;
+  const cut=[];for(let i=0;i<n;i++)cut.unshift([G.hist.pop(),G.sans.pop()]);
+  G.redo.push(cut);G.t0=Date.now();
+  G.fen=G.hist[G.hist.length-1];G.over=false;G.last=null;G.sel=null;G.hint=null;
+  $("hintbox").style.display="none";render();
+  fromFen(G.fen);if(side!==G.me)botMove();
+};
+$("redo").onclick=()=>{
+  if(G.busy||!G.redo.length)return;
+  for(const [f,san] of G.redo.pop()){G.hist.push(f);G.sans.push(san)}
+  G.fen=G.hist[G.hist.length-1];G.t0=Date.now();G.over=false;G.last=null;G.sel=null;G.hint=null;
+  $("hintbox").style.display="none";checkEnd();render();
+  if(!G.over&&turnNow()!==G.me)botMove();
+};
+$("menu").onclick=()=>{$("opt").hidden=!$("opt").hidden};
+$("new").addEventListener("click",()=>{$("opt").hidden=true});
+$("tm").onchange=()=>{G.clk={1:tc(),"-1":tc()};if(G.t0)G.t0=Date.now();clocks()};
+$("close").onclick=()=>{$("opt").hidden=true};
+document.addEventListener("click",e=>{if(!$("opt").hidden&&!e.target.closest("#opt,#menu")){$("opt").hidden=true;e.stopPropagation();e.preventDefault()}},true);
+$("lvl").onchange=()=>render();
+newGame();
+})();
+</script>
+</body>
+</html>
